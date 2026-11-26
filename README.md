@@ -1,8 +1,8 @@
 # PDIDB: Phenotype Diseased Image Synthesis Database 
 
-> **A StyleGAN3-based facial image synthesis database for rare genetic disease phenotypes**
+> **A facial image synthesis database for rare genetic disease phenotypes, built on [GestaltGAN](https://github.com/kirchhoffaron/gestaltgan) and [StyleGAN3](https://github.com/NVlabs/stylegan3)**
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![License: NVIDIA Source Code License](https://img.shields.io/badge/License-NVIDIA%20Source%20Code%20(non--commercial)-yellow.svg)](LICENSE)
 [![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-1.9+-ee4c2c.svg)](https://pytorch.org/)
 
@@ -20,6 +20,8 @@
   - [2. Data Preprocessing](#2-data-preprocessing)
   - [3. Model Training](#3-model-training)
   - [4. Generate Synthetic Images](#4-generate-synthetic-images)
+- [Acknowledgments](#acknowledgments)
+- [Citation](#citation)
 - [License](#license)
 
 ---
@@ -37,6 +39,8 @@ This repository provides a **class-conditional StyleGAN3 model** trained to gene
 
 > ℹ️ **Important Note:** This repository focuses on **synthetic face generation** using StyleGAN3. It does not perform disease diagnosis. All generated images are fully synthetic and do not represent real patients.
 
+> 🙏 **Code origin:** The code in this repository is based on [GestaltGAN](https://github.com/kirchhoffaron/gestaltgan) (Kirchhoff et al., *European Journal of Human Genetics*, 2025), which itself extends NVIDIA's official [StyleGAN3](https://github.com/NVlabs/stylegan3) implementation (Karras et al., NeurIPS 2021). The model behind the released images was trained with this code **with the GestaltGAN gestalt loss turned off**. See [Acknowledgments](#acknowledgments) for details, and please cite both works (see [Citation](#citation)).
+
 ---
 
 ## Key Features
@@ -51,7 +55,7 @@ This repository provides a **class-conditional StyleGAN3 model** trained to gene
 
 ## Model Architecture
 
-The model is based on **StyleGAN3** with the following key characteristics:
+The generator architecture is **StyleGAN3**. The training code is **GestaltGAN**, which adds disorder-specific components on top of StyleGAN3. Our training run turned the GestaltGAN gestalt loss off (see [Acknowledgments](#acknowledgments)). Key characteristics:
 
 - **Alias-free generator** ensuring better pose consistency and geometric transformations
 - **Conditional generation** supporting 10+ disease classes (configurable)
@@ -326,7 +330,57 @@ python gen_images.py --network=model.pkl --outdir=out_diverse --samples=100 --cl
 
 ---
 
+## Acknowledgments
+
+This repository is built on the work of two other groups, and we thank them for making their code public.
+
+**GestaltGAN.** The code in this repository is based on the GestaltGAN codebase by Aron Kirchhoff and colleagues ([github.com/kirchhoffaron/gestaltgan](https://github.com/kirchhoffaron/gestaltgan); Kirchhoff et al., *European Journal of Human Genetics*, 2025, [doi:10.1038/s41431-025-01787-z](https://doi.org/10.1038/s41431-025-01787-z)). GestaltGAN trains StyleGAN3 on facial images of individuals with rare genetic disorders. The following files come from GestaltGAN unchanged or with small changes:
+
+- `training/gestalt_loss.py`: the gestalt loss, which uses GestaltMatcher models to give the generator disorder-specific feedback.
+- `training/dataset.py`: class-balanced oversampling of the training images.
+- `training/loss.py`: the StyleGAN2 loss extended with the gestalt loss.
+- `gen_images.py`: image generation with `--samples` and `--latent_vectors`.
+- `ganinversion.py`, `ganinversion/`: GAN inversion utilities.
+
+**What we changed.** The model behind the images in this repository and in the web gallery was trained **without the gestalt loss**. We made the loss optional in `training/loss.py`: it is only built when the GestaltMatcher model paths and encodings are given, and our training run did not give them. We also added a learning-rate scheduler and Weights & Biases logging to `training/training_loop.py`, and a small logging fix to `dnnlib/util.py`.
+
+**StyleGAN3.** GestaltGAN, and therefore this repository, builds on NVIDIA's official StyleGAN3 implementation ([github.com/NVlabs/stylegan3](https://github.com/NVlabs/stylegan3); Karras et al., NeurIPS 2021). All other code files come from StyleGAN3, and the generator and discriminator architectures are those of StyleGAN3. `training/training_loops_original.py` is an unmodified copy of the StyleGAN3 training loop, and `training/training_loops_ddp.py` is our variant of it with DistributedDataParallel.
+
+**Data.** Disease images come from the [GestaltMatcher Database (GMDB)](https://db.gestaltmatcher.org/). Healthy control images come from the [FFHQ dataset](https://github.com/NVlabs/ffhq-dataset).
+
+---
+
+## Citation
+
+If you use this repository, please cite GestaltGAN and StyleGAN3:
+
+```bibtex
+@article{kirchhoff2025gestaltgan,
+  title   = {{GestaltGAN}: synthetic photorealistic portraits of individuals with rare genetic disorders},
+  author  = {Kirchhoff, Aron and Hustinx, Alexander and Javanmardi, Behnam and
+             Hsieh, Tzung-Chien and Brand, Fabian and Hellmann, Fabio and
+             Mertes, Silvan and Andr{\'e}, Elisabeth and Moosa, Shahida and
+             Schultz, Thomas and Solomon, Benjamin D. and Krawitz, Peter},
+  journal = {European Journal of Human Genetics},
+  year    = {2025},
+  volume  = {33},
+  number  = {3},
+  pages   = {377--382},
+  doi     = {10.1038/s41431-025-01787-z}
+}
+
+@inproceedings{karras2021stylegan3,
+  title     = {Alias-Free Generative Adversarial Networks},
+  author    = {Karras, Tero and Aittala, Miika and Laine, Samuli and H{\"a}rk{\"o}nen, Erik and
+               Hellsten, Janne and Lehtinen, Jaakko and Aila, Timo},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2021}
+}
+```
+
+---
+
 ## License
 
-This project is licensed under the **MIT License**.
+This repository contains code derived from NVIDIA's StyleGAN3 and is therefore distributed under the **NVIDIA Source Code License for StyleGAN3** (see [LICENSE](LICENSE)). The license permits **non-commercial use only** (research or evaluation purposes).
 
